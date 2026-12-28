@@ -1,6 +1,7 @@
 name: TRMNL Studio
-version: 0.1.12
+version: 0.1.13
 slug: trmnl_studio
+image: ghcr.io/pyrou/trmnl-studio
 init: false
 description: Écrans Rhai et playlist locale pour TRMNL
 arch:

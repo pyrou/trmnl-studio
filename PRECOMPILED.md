@@ -14,27 +14,16 @@ pour un code différent, utiliser une nouvelle version. Le workflow requiert les
 permissions GitHub Actions `packages: write` et `id-token: write` uniquement
 pour publier et signer. GitHub doit proposer le runner ARM64 au dépôt concerné.
 
-## Avant d'activer le téléchargement dans Home Assistant
+## Publication et installation
 
-1. Construire et vérifier les deux architectures depuis le commit de la version.
-2. Publier explicitement l'image sur un registre joignable par Home Assistant.
-   Avec ce dépôt, le nom prévu est `ghcr.io/pyrou/trmnl-studio:<version>`.
-   Les paquets GHCR sont privés par défaut : vérifier les droits d'accès du
-   superviseur. Ne pas changer leur visibilité sans décision explicite.
-3. Vérifier le manifeste et les deux architectures disponibles. Ensuite seulement,
-   ajouter au manifeste de l'application, avec la même version :
+L'application déclare `image: ghcr.io/pyrou/trmnl-studio` dans `config.yaml`.
+Home Assistant télécharge le tag correspondant à `version` au lieu de compiler
+sur la machine. Le manifeste doit être accessible sans authentification et
+contenir les deux architectures avant de proposer une nouvelle version.
 
-   ```yaml
-   image: ghcr.io/pyrou/trmnl-studio
-   ```
-
-   Le superviseur choisira l'architecture dans le manifeste et tirera le tag
-   correspondant à `version`. Une version ne doit être proposée dans le magasin
-   qu'après la disponibilité de son image, pour éviter une mise à jour cassée.
-
-`config.yaml` ne contient volontairement pas encore `image` : aucune image n'a
-été publiée ni rendue accessible. L'installation actuelle reste donc construite
-à partir du `Dockerfile` local.
+Pour publier une nouvelle version, préparer le changement sur une branche,
+lancer le workflow avec `publish: true`, puis vérifier le manifeste et son accès
+anonyme avant de rendre cette version disponible sur la branche principale.
 
 ## Autres architectures et compilation locale
 
