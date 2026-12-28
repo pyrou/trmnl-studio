@@ -1,0 +1,22 @@
+name: TRMNL Studio
+version: 0.1.11
+slug: trmnl_studio
+init: false
+description: Écrans Rhai et playlist locale pour TRMNL
+arch:
+  - amd64
+  - aarch64
+homeassistant_api: true
+ingress: true
+ingress_port: 8104
+panel_icon: mdi:monitor-dashboard
+ports:
+  8105/tcp: 8105
+ports_description:
+  8105/tcp: Serveur BYOS pour TRMNL
+options:
+  base_url: http://homeassistant.local:8105
+  refresh_minutes: 15
+schema:
+  base_url: url
+  refresh_minutes: int(5,1440)

@@ -1,0 +1,4 @@
+configuration:
+  refresh_minutes:
+    name: Default refresh rate
+    description: Durée d’affichage par défaut en minutes (5 à 1440).

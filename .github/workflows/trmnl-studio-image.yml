@@ -1,0 +1,105 @@
+name: Build TRMNL Studio image
+
+# Manual only. A dry run builds both architectures without publishing anything.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish architecture images and the multi-architecture manifest to GHCR
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.config.outputs.version }}
+      registry_prefix: ${{ steps.config.outputs.registry_prefix }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read version and image namespace
+        id: config
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          config = Path('config.yaml').read_text()
+          match = re.search(r'^version:\s*["\']?([0-9]+\.[0-9]+\.[0-9]+)["\']?\s*$', config, re.MULTILINE)
+          if not match:
+              raise SystemExit('Version must be a plain x.y.z value in config.yaml')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print(f'version={match.group(1)}', file=output)
+              print(f'registry_prefix=ghcr.io/{os.environ["OWNER"].lower()}', file=output)
+          PY
+      - name: Prepare architecture matrix
+        id: matrix
+        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          architectures: '["aarch64", "amd64"]'
+          image-name: trmnl-studio
+          registry-prefix: ${{ steps.config.outputs.registry_prefix }}
+
+  build:
+    name: Build ${{ matrix.arch }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and optionally publish architecture image
+        uses: home-assistant/builder/actions/build-image@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          context: .
+          image: ${{ matrix.image }}
+          image-tags: ${{ needs.prepare.outputs.version }}
+          version: ${{ needs.prepare.outputs.version }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          push: ${{ inputs.publish }}
+          cosign: ${{ inputs.publish }}
+          skip-existing: ${{ inputs.publish && needs.prepare.outputs.version || '' }}
+          cache-gha-scope: trmnl-studio
+          labels: |
+            io.hass.type=app
+            io.hass.name=TRMNL Studio
+
+  manifest:
+    name: Publish multi-architecture image
+    needs: [prepare, build]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Publish manifest
+        uses: home-assistant/builder/actions/publish-multi-arch-manifest@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          architectures: '["aarch64", "amd64"]'
+          registry-prefix: ${{ needs.prepare.outputs.registry_prefix }}
+          image-name: trmnl-studio
+          image-tags: ${{ needs.prepare.outputs.version }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          skip-existing: ${{ needs.prepare.outputs.version }}
