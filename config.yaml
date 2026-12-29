@@ -1,5 +1,5 @@
 name: TRMNL Studio
-version: 0.1.13
+version: 0.1.14
 slug: trmnl_studio
 image: ghcr.io/pyrou/trmnl-studio
 init: false
